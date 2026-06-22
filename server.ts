@@ -118,16 +118,118 @@ async function startServer() {
       const MAX_RETRIES = 3;
       const BASE_DELAY_MS = 2000;
 
+      const PLATFORM_SCHEMAS: Record<string, any> = {
+        ytShorts: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING, description: "A highly viral, under 60-character YouTube Short title. Use exciting hooks." },
+            script: { type: Type.STRING, description: "A full punchy 15-60 second voice-over script, including visual stage directions in brackets []." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "3-5 relevant high-traffic hashtags." },
+            vibeDescription: { type: Type.STRING, description: "A brief description of the mood, music style, and pacing of the short." }
+          },
+          required: ["title", "script", "tags", "vibeDescription"]
+        },
+        ytLong: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING, description: "Attention-grabbing YouTube video title (click-worthy but honest)." },
+            description: { type: Type.STRING, description: "A rich video description including hook, summary, call to action, and video chapters outline placeholder." },
+            outline: { type: Type.STRING, description: "A brief script outline or section-by-section storyboard (Hook, Intro, Core 3 points, Outro)." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "5-8 optimized search tags." },
+            vibeDescription: { type: Type.STRING, description: "The visual style, editing style recommendation, and thumbnail mockup strategy." }
+          },
+          required: ["title", "description", "outline", "tags", "vibeDescription"]
+        },
+        fbReels: {
+          type: Type.OBJECT,
+          properties: {
+            caption: { type: Type.STRING, description: "A super-short, high-engagement reel caption with clear emoji and call-to-action." },
+            script: { type: Type.STRING, description: "Fast-paced punchy voiceover or text overlay script." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+            vibeDescription: { type: Type.STRING, description: "Vibe, music pacing recommendation (e.g., retro lofi chill, upbeat tech)." }
+          },
+          required: ["caption", "script", "tags", "vibeDescription"]
+        },
+        fbPicturePost: {
+          type: Type.OBJECT,
+          properties: {
+            caption: { type: Type.STRING, description: "An engaging Feed story text. Start with an outstanding hook question or statement, tell a micro-story, then prompt a comment." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+            visualRecommendation: { type: Type.STRING, description: "Tips on visual framing and color grading for optimal Facebook feed conversion." }
+          },
+          required: ["caption", "tags", "visualRecommendation"]
+        },
+        fbTextPost: {
+          type: Type.OBJECT,
+          properties: {
+            caption: { type: Type.STRING, description: "A compelling text-only status update designed to spark arguments or conversations, fully optimized for the FB algorithm." },
+            hook: { type: Type.STRING, description: "The critical first-line hook." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING } }
+          },
+          required: ["caption", "hook", "tags"]
+        },
+        igCarousel: {
+          type: Type.OBJECT,
+          properties: {
+            slides: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  slideNumber: { type: Type.INTEGER },
+                  visualTheme: { type: Type.STRING, description: "Specific graphic layout, photo description, or title on this slide." },
+                  slideText: { type: Type.STRING, description: "The concise text written on the slide itself (max 2 sentences)." }
+                },
+                required: ["slideNumber", "visualTheme", "slideText"]
+              },
+              description: "List of 4-6 slides that tell a structured educational or inspirational story sequentially."
+            },
+            caption: { type: Type.STRING, description: "Instagram caption with relevant action drive ('Swipe to see...')." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Highly targeted niche hashtags." }
+          },
+          required: ["slides", "caption", "tags"]
+        },
+        igReels: {
+          type: Type.OBJECT,
+          properties: {
+            caption: { type: Type.STRING, description: "Instagram caption featuring a secret value tip or quick checklist." },
+            script: { type: Type.STRING, description: "Hook, body cue, and final call to action for recording." },
+            tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+            vibeDescription: { type: Type.STRING, description: "The audio trend archetype and video aesthetic required." }
+          },
+          required: ["caption", "script", "tags", "vibeDescription"]
+        },
+        igStories: {
+          type: Type.OBJECT,
+          properties: {
+            textLayout: { type: Type.STRING, description: "3 structured bite-sized text lines to copy-paste cleanly on the Story screen." },
+            vibe: { type: Type.STRING, description: "Color palette and filter tone of the story." },
+            engagementStickerIdea: { type: Type.STRING, description: "A creative poll, quiz, or slider sticker question to maximize impressions." }
+          },
+          required: ["textLayout", "vibe", "engagementStickerIdea"]
+        }
+      };
+
       const buildCopyRequest = async () => {
         const systemInstruction = `You are an elite, highly creative full-suite social media manager and professional copywriter.
 Based on the user's primary content description/prompt, you must imagine and compose fully tailored, engaging, and high-performance assets for each of their requested social media channels.
 Keep style tone modern, engaging, sleek, and target-audience optimized. Do not output markdown around inside the JSON values, output clean text with emojis and hashtags.
 
-Respond strictly inside a JSON object following the responseSchema. Fill ONLY the platforms requested in this list: ${platformsSelected.join(', ')}. Leave others undefined or null.`;
+Respond strictly inside a JSON object following the responseSchema. Generate content for ALL of the requested platforms.`;
 
         const userMsg = `Main prompt/subject: "${prompt}"
 
 Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
+
+        // Build schema with ONLY the requested platforms
+        const dynamicProperties: Record<string, any> = {};
+        const dynamicRequired: string[] = [];
+        for (const platformId of platformsSelected) {
+          if (PLATFORM_SCHEMAS[platformId]) {
+            dynamicProperties[platformId] = PLATFORM_SCHEMAS[platformId];
+            dynamicRequired.push(platformId);
+          }
+        }
 
         return ai.models.generateContent({
           model: "gemini-2.5-flash-lite",
@@ -137,97 +239,8 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.OBJECT,
-              properties: {
-                ytShorts: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title: { type: Type.STRING, description: "A highly viral, under 60-character YouTube Short title. Use exciting hooks." },
-                    script: { type: Type.STRING, description: "A full punchy 15-60 second voice-over script, including visual stage directions in brackets []." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "3-5 relevant high-traffic hashtags." },
-                    vibeDescription: { type: Type.STRING, description: "A brief description of the mood, music style, and pacing of the short." }
-                  },
-                  required: ["title", "script", "tags", "vibeDescription"]
-                },
-                ytLong: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title: { type: Type.STRING, description: "Attention-grabbing YouTube video title (click-worthy but honest)." },
-                    description: { type: Type.STRING, description: "A rich video description including hook, summary, call to action, and video chapters outline placeholder." },
-                    outline: { type: Type.STRING, description: "A brief script outline or section-by-section storyboard (Hook, Intro, Core 3 points, Outro)." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "5-8 optimized search tags." },
-                    vibeDescription: { type: Type.STRING, description: "The visual style, editing style recommendation, and thumbnail mockup strategy." }
-                  },
-                  required: ["title", "description", "outline", "tags", "vibeDescription"]
-                },
-                fbReels: {
-                  type: Type.OBJECT,
-                  properties: {
-                    caption: { type: Type.STRING, description: "A super-short, high-engagement reel caption with clear emoji and call-to-action." },
-                    script: { type: Type.STRING, description: "Fast-paced punchy voiceover or text overlay script." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    vibeDescription: { type: Type.STRING, description: "Vibe, music pacing recommendation (e.g., retro lofi chill, upbeat tech)." }
-                  },
-                  required: ["caption", "script", "tags", "vibeDescription"]
-                },
-                fbPicturePost: {
-                  type: Type.OBJECT,
-                  properties: {
-                    caption: { type: Type.STRING, description: "An engaging Feed story text. Start with an outstanding hook question or statement, tell a micro-story, then prompt a comment." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    visualRecommendation: { type: Type.STRING, description: "Tips on visual framing and color grading for optimal Facebook feed conversion." }
-                  },
-                  required: ["caption", "tags", "visualRecommendation"]
-                },
-                fbTextPost: {
-                  type: Type.OBJECT,
-                  properties: {
-                    caption: { type: Type.STRING, description: "A compelling text-only status update designed to spark arguments or conversations, fully optimized for the FB algorithm." },
-                    hook: { type: Type.STRING, description: "The critical first-line hook." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING } }
-                  },
-                  required: ["caption", "hook", "tags"]
-                },
-                igCarousel: {
-                  type: Type.OBJECT,
-                  properties: {
-                    slides: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          slideNumber: { type: Type.INTEGER },
-                          visualTheme: { type: Type.STRING, description: "Specific graphic layout, photo description, or title on this slide." },
-                          slideText: { type: Type.STRING, description: "The concise text written on the slide itself (max 2 sentences)." }
-                        },
-                        required: ["slideNumber", "visualTheme", "slideText"]
-                      },
-                      description: "List of 4-6 slides that tell a structured educational or inspirational story sequentially."
-                    },
-                    caption: { type: Type.STRING, description: "Instagram caption with relevant action drive ('Swipe to see...')." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Highly targeted niche hashtags." }
-                  },
-                  required: ["slides", "caption", "tags"]
-                },
-                igReels: {
-                  type: Type.OBJECT,
-                  properties: {
-                    caption: { type: Type.STRING, description: "Instagram caption featuring a secret value tip or quick checklist." },
-                    script: { type: Type.STRING, description: "Hook, body cue, and final call to action for recording." },
-                    tags: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    vibeDescription: { type: Type.STRING, description: "The audio trend archetype and video aesthetic required." }
-                  },
-                  required: ["caption", "script", "tags", "vibeDescription"]
-                },
-                igStories: {
-                  type: Type.OBJECT,
-                  properties: {
-                    textLayout: { type: Type.STRING, description: "3 structured bite-sized text lines to copy-paste cleanly on the Story screen." },
-                    vibe: { type: Type.STRING, description: "Color palette and filter tone of the story." },
-                    engagementStickerIdea: { type: Type.STRING, description: "A creative poll, quiz, or slider sticker question to maximize impressions." }
-                  },
-                  required: ["textLayout", "vibe", "engagementStickerIdea"]
-                }
-              }
+              properties: dynamicProperties,
+              required: dynamicRequired,
             }
           }
         });

@@ -3,8 +3,23 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 dotenv.config({ path: '.env.local' });
+
+const MAX_PROMPT_LENGTH = 5000;
+const MAX_PLATFORMS = 8;
+const ALLOWED_ASPECT_RATIOS = ["1:1", "3:4", "4:5", "9:16", "16:9"];
+const ALLOWED_PLATFORM_IDS = new Set([
+  "ytShorts", "ytLong", "fbReels", "fbPicturePost", "fbTextPost",
+  "igCarousel", "igReels", "igStories",
+]);
+
+function sanitizeCardId(id: unknown): string {
+  if (typeof id !== "string") return "unknown";
+  return id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100);
+}
 
 // Helper to sanitize/validate api key
 const getGeminiClient = () => {
@@ -27,7 +42,39 @@ async function startServer() {
   const PORT = 3000;
 
   // Set payload size limits for complex prompts or base64 assets
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '1mb' }));
+
+  // Security headers via helmet
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "https://image.pollinations.ai"],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      },
+    },
+    referrerPolicy: { policy: "no-referrer" },
+  }));
+
+  // Rate limiting for generate endpoint
+  const generateLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests. Please wait before generating again." },
+  });
+
+  // General API rate limit
+  app.use('/api/', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }));
 
   // API endpoint for health check
   app.get("/api/health", (req, res) => {
@@ -35,7 +82,7 @@ async function startServer() {
   });
 
   // Main generation endpoint
-  app.post("/api/generate", async (req, res) => {
+  app.post("/api/generate", generateLimiter, async (req, res) => {
     const { cardId, prompt, aspectRatio, platformsSelected } = req.body;
 
     if (!prompt || typeof prompt !== "string") {
@@ -43,8 +90,25 @@ async function startServer() {
       return;
     }
 
+    if (prompt.length > MAX_PROMPT_LENGTH) {
+      res.status(400).json({ error: `Prompt too long (max ${MAX_PROMPT_LENGTH} characters).` });
+      return;
+    }
+
     if (!platformsSelected || !Array.isArray(platformsSelected) || platformsSelected.length === 0) {
       res.status(400).json({ error: "Select at least one social media platform." });
+      return;
+    }
+
+    if (platformsSelected.length > MAX_PLATFORMS) {
+      res.status(400).json({ error: `Too many platforms (max ${MAX_PLATFORMS}).` });
+      return;
+    }
+
+    // Validate platform IDs
+    const validPlatforms = platformsSelected.filter((p: string) => ALLOWED_PLATFORM_IDS.has(p));
+    if (validPlatforms.length === 0) {
+      res.status(400).json({ error: "No valid platform IDs provided." });
       return;
     }
 
@@ -63,19 +127,13 @@ async function startServer() {
     let copyResult: any = null;
     let copyErrorStr: string | null = null;
 
-    // 1. Map requested Aspect Ratios for Imagen 3
-    // Imagen 3 supports: '1:1', '3:4', '4:3', '9:16', '16:9'
+    // 1. Map requested Aspect Ratios
     let apiAspectRatio = "1:1";
-    if (aspectRatio === "4:5") {
-      apiAspectRatio = "3:4"; // Closest portrait match, styled in CSS to render at 4:5
-    } else if (aspectRatio === "3:4") {
+    const safeAspectRatio = ALLOWED_ASPECT_RATIOS.includes(aspectRatio) ? aspectRatio : "1:1";
+    if (safeAspectRatio === "4:5") {
       apiAspectRatio = "3:4";
-    } else if (aspectRatio === "9:16") {
-      apiAspectRatio = "9:16";
-    } else if (aspectRatio === "16:9") {
-      apiAspectRatio = "16:9";
     } else {
-      apiAspectRatio = "1:1";
+      apiAspectRatio = safeAspectRatio;
     }
 
     // 2. Parallel execution of Image Generation and Copywriting
@@ -101,7 +159,14 @@ async function startServer() {
         
         const imageFetch = await fetch(fallbackUrl);
         if (imageFetch.ok) {
+          const contentLength = imageFetch.headers.get('content-length');
+          if (contentLength && parseInt(contentLength, 10) > 10 * 1024 * 1024) {
+            throw new Error("Image response too large");
+          }
           const arrayBuffer = await imageFetch.arrayBuffer();
+          if (arrayBuffer.byteLength > 10 * 1024 * 1024) {
+            throw new Error("Image response too large");
+          }
           const base64 = Buffer.from(arrayBuffer).toString('base64');
           imageUrl = `data:image/jpeg;base64,${base64}`;
           console.log("Successfully generated image via Pollinations.ai.");
@@ -260,7 +325,7 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
           break;
         } catch (err: any) {
           const isTransient = err.status === 503 || err.status === 429 || (err.message && err.message.includes("UNAVAILABLE"));
-          console.error(`Copywriting attempt ${attempt}/${MAX_RETRIES} failed:`, err.message || err);
+          console.error(`Copywriting attempt ${attempt}/${MAX_RETRIES} failed:`, err.status || err.message || "unknown error");
 
           if (isTransient && attempt < MAX_RETRIES) {
             const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1);
@@ -269,7 +334,7 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
             continue;
           }
 
-          copyErrorStr = err.message || "Failed to generate social media texts with Gemini 2.5 Flash Lite.";
+          copyErrorStr = "Copywriting generation failed. Please try again.";
           break;
         }
       }
@@ -281,16 +346,17 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
     // Build the final response
     if (imageErrorStr && copyErrorStr) {
       res.status(500).json({ 
-        error: `Both image and text generations failed. Key configuration issue or API error.\n- Image: ${imageErrorStr}\n- Copy: ${copyErrorStr}` 
+        error: "Generation failed. Please check your prompt and try again." 
       });
       return;
     }
 
+    const sanitizedCardId = sanitizeCardId(cardId);
     res.json({
-      cardId,
+      cardId: sanitizedCardId,
       prompt,
       aspectRatio,
-      platformsSelected,
+      platformsSelected: validPlatforms,
       imageUrl,
       socialCopy: copyResult,
       imageError: imageErrorStr,
@@ -316,8 +382,9 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
     console.log(`Serving static files from ${distPath}`);
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server started and listening strictly at host 0.0.0.0 on port ${PORT}`);
+  const listenHost = process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+  app.listen(PORT, listenHost, () => {
+    console.log(`Server started on ${listenHost}:${PORT}`);
   });
 }
 

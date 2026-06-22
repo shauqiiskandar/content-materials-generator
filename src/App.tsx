@@ -11,8 +11,8 @@ const makeCard = (opts?: Partial<ContentCardState>): ContentCardState => ({
   prompt: DEFAULT_PROMPT,
   aspectRatio: "4:5",
   platformsSelected: ["igCarousel", "fbPicturePost"],
-  status: 'idle',
-  activeTab: 'compose',
+  status: 'idle' as const,
+  activeTab: 'compose' as const,
   executions: [],
   ...opts,
 });
@@ -43,7 +43,7 @@ export default function App() {
 
   const generateCardMaterial = async (id: string) => {
     const card = cards.find((c) => c.id === id);
-    if (!card || !card.prompt || card.platformsSelected.length === 0) return;
+    if (!card || !card.prompt?.trim() || !card.platformsSelected?.length) return;
 
     updateCard({ ...card, status: 'generating', errorMessage: undefined });
 
@@ -93,7 +93,7 @@ export default function App() {
 
   const generateAllActiveCards = async () => {
     const active = cards.filter(
-      (c) => c.prompt.trim() && c.platformsSelected.length > 0 && c.status !== 'generating'
+      (c) => c.prompt?.trim() && c.platformsSelected?.length && c.status !== 'generating'
     );
     if (active.length === 0) return;
 

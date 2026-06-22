@@ -82,87 +82,35 @@ async function startServer() {
     const imagePromise = (async () => {
       try {
         console.log(`Generating image for card ${cardId} with aspect ratio ${apiAspectRatio}...`);
-        const imageResponse = await ai.models.generateImages({
-          model: 'imagen-3.0-fast-generate-001',
-          prompt: `High-quality, eye-catching, professional social media content asset: ${prompt}. Aspect ratio ${apiAspectRatio}. Sleek, high-fidelity, vibrant colors.`,
-          config: {
-            numberOfImages: 1,
-            outputMimeType: 'image/jpeg',
-            aspectRatio: apiAspectRatio as any,
-          },
-        });
+        
+        let width = 1024;
+        let height = 1024;
+        if (apiAspectRatio === "3:4" || apiAspectRatio === "4:5") {
+          width = 768;
+          height = 1024;
+        } else if (apiAspectRatio === "9:16") {
+          width = 576;
+          height = 1024;
+        } else if (apiAspectRatio === "16:9") {
+          width = 1024;
+          height = 576;
+        }
 
-        if (imageResponse.generatedImages && imageResponse.generatedImages[0]) {
-          const imageBytes = imageResponse.generatedImages[0].image.imageBytes;
-          imageUrl = `data:image/jpeg;base64,${imageBytes}`;
-          console.log("Successfully generated image via imagen-3.0-fast-generate-001.");
+        const encodedPrompt = encodeURIComponent(prompt + ", high fidelity, professional visually stunning digital asset, highly detailed, eye catching");
+        const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&model=flux&nologo=true&seed=${Math.floor(Math.random() * 1000000)}`;
+        
+        const imageFetch = await fetch(fallbackUrl);
+        if (imageFetch.ok) {
+          const arrayBuffer = await imageFetch.arrayBuffer();
+          const base64 = Buffer.from(arrayBuffer).toString('base64');
+          imageUrl = `data:image/jpeg;base64,${base64}`;
+          console.log("Successfully generated image via Pollinations.ai.");
         } else {
-          throw new Error("No image was returned from the generative model.");
+          throw new Error(`Pollinations.ai fetch failed with HTTP status ${imageFetch.status}`);
         }
       } catch (err: any) {
-        console.log("Primary Imagen API error:", err.message || err);
-        console.log("Attempting secondary image generator (gemini-2.5-flash-image)...");
-        try {
-          const geminiImageResponse = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image',
-            contents: `High-quality, eye-catching, professional social media content asset: ${prompt}. Aspect ratio ${apiAspectRatio}. Sleek, high-fidelity, vibrant colors.`,
-            config: {
-              imageConfig: {
-                aspectRatio: apiAspectRatio as any,
-              },
-            },
-          });
-
-          let found = false;
-          if (geminiImageResponse.candidates?.[0]?.content?.parts) {
-            for (const part of geminiImageResponse.candidates[0].content.parts) {
-              if (part.inlineData && part.inlineData.data) {
-                const base64Bytes = part.inlineData.data;
-                const mType = part.inlineData.mimeType || 'image/jpeg';
-                imageUrl = `data:${mType};base64,${base64Bytes}`;
-                found = true;
-                console.log("Successfully generated image via gemini-2.5-flash-image.");
-                break;
-              }
-            }
-          }
-          if (!found) {
-            throw new Error("No inline picture parts found in gemini-2.5-flash-image response.");
-          }
-        } catch (geminiErr: any) {
-          console.log("gemini-2.5-flash-image API error:", geminiErr.message || geminiErr);
-          console.log("Attempting final graceful fallback to Pollinations.ai free Flux image generator...");
-          try {
-            let width = 1024;
-            let height = 1024;
-            if (apiAspectRatio === "3:4" || apiAspectRatio === "4:5") {
-              width = 768;
-              height = 1024;
-            } else if (apiAspectRatio === "9:16") {
-              width = 576;
-              height = 1024;
-            } else if (apiAspectRatio === "16:9") {
-              width = 1024;
-              height = 576;
-            }
-
-            const encodedPrompt = encodeURIComponent(prompt + ", high fidelity, professional visually stunning digital asset, highly detailed, eye catching");
-            const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&model=flux&nologo=true&seed=${Math.floor(Math.random() * 1000000)}`;
-            
-            const imageFetch = await fetch(fallbackUrl);
-            if (imageFetch.ok) {
-              const arrayBuffer = await imageFetch.arrayBuffer();
-              const base64 = Buffer.from(arrayBuffer).toString('base64');
-              imageUrl = `data:image/jpeg;base64,${base64}`;
-              console.log("Successfully generated image via Pollinations.ai fallback.");
-            } else {
-              throw new Error(`Pollinations.ai fetch failed with HTTP status ${imageFetch.status}`);
-            }
-          } catch (fallbackErr: any) {
-            console.error("Fallback image generation error:", fallbackErr);
-            imageErrorStr = `Imagen 3 Error: ${err.message || err}. Gemini Image Error: ${geminiErr.message || geminiErr}. Fallback Error: ${fallbackErr.message || fallbackErr}`;
-          }
-        }
+        console.error("Image generation error:", err);
+        imageErrorStr = err.message || "Failed to generate image.";
       }
     })();
 
@@ -182,7 +130,7 @@ Respond strictly inside a JSON object following the responseSchema. Fill ONLY th
 Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
 
         return ai.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: "gemini-2.5-flash-lite",
           contents: userMsg,
           config: {
             systemInstruction,
@@ -294,7 +242,7 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
           if (textOutput) {
             copyResult = JSON.parse(textOutput.trim());
           } else {
-            throw new Error("No copywriting text returned from Gemini 3.5 Flash.");
+            throw new Error("No copywriting text returned from Gemini 2.5 Flash Lite.");
           }
           break;
         } catch (err: any) {
@@ -308,7 +256,7 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
             continue;
           }
 
-          copyErrorStr = err.message || "Failed to generate social media texts with Gemini 3.5 Flash.";
+          copyErrorStr = err.message || "Failed to generate social media texts with Gemini 2.5 Flash Lite.";
           break;
         }
       }

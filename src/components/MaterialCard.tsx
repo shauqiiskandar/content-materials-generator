@@ -29,7 +29,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
   onGenerate,
   onReset,
 }) => {
-  const { prompt, aspectRatio, platformsSelected, status, activeTab = 'compose', result, executions = [], errorMessage } = card;
+  const { prompt, aspectRatio, platformsSelected = [], status, activeTab = 'compose', result, executions = [], errorMessage } = card;
   const [activePlatform, setActivePlatform] = useState<string>(platformsSelected[0] || '');
 
   const locked = status === 'success' || status === 'generating';

@@ -83,7 +83,7 @@ async function startServer() {
       try {
         console.log(`Generating image for card ${cardId} with aspect ratio ${apiAspectRatio}...`);
         const imageResponse = await ai.models.generateImages({
-          model: 'imagen-3.0-generate-002',
+          model: 'imagen-3.0-fast-generate-001',
           prompt: `High-quality, eye-catching, professional social media content asset: ${prompt}. Aspect ratio ${apiAspectRatio}. Sleek, high-fidelity, vibrant colors.`,
           config: {
             numberOfImages: 1,
@@ -95,7 +95,7 @@ async function startServer() {
         if (imageResponse.generatedImages && imageResponse.generatedImages[0]) {
           const imageBytes = imageResponse.generatedImages[0].image.imageBytes;
           imageUrl = `data:image/jpeg;base64,${imageBytes}`;
-          console.log("Successfully generated image via imagen-3.0-generate-002.");
+          console.log("Successfully generated image via imagen-3.0-fast-generate-001.");
         } else {
           throw new Error("No image was returned from the generative model.");
         }
@@ -167,9 +167,10 @@ async function startServer() {
     })();
 
     const copywritingPromise = (async () => {
-      try {
-        console.log(`Generating copywriting for card ${cardId} across platforms: ${platformsSelected.join(", ")}...`);
-        
+      const MAX_RETRIES = 3;
+      const BASE_DELAY_MS = 2000;
+
+      const buildCopyRequest = async () => {
         const systemInstruction = `You are an elite, highly creative full-suite social media manager and professional copywriter.
 Based on the user's primary content description/prompt, you must imagine and compose fully tailored, engaging, and high-performance assets for each of their requested social media channels.
 Keep style tone modern, engaging, sleek, and target-audience optimized. Do not output markdown around inside the JSON values, output clean text with emojis and hashtags.
@@ -180,7 +181,7 @@ Respond strictly inside a JSON object following the responseSchema. Fill ONLY th
 
 Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
 
-        const response = await ai.models.generateContent({
+        return ai.models.generateContent({
           model: "gemini-3.5-flash",
           contents: userMsg,
           config: {
@@ -282,16 +283,34 @@ Generate custom creative assets for: ${platformsSelected.join(', ')}.`;
             }
           }
         });
+      };
 
-        const textOutput = response.text;
-        if (textOutput) {
-          copyResult = JSON.parse(textOutput.trim());
-        } else {
-          throw new Error("No copywriting text returned from Gemini 3.5 Flash.");
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        try {
+          console.log(`Generating copywriting for card ${cardId} across platforms: ${platformsSelected.join(", ")}... (attempt ${attempt}/${MAX_RETRIES})`);
+
+          const response = await buildCopyRequest();
+          const textOutput = response.text;
+          if (textOutput) {
+            copyResult = JSON.parse(textOutput.trim());
+          } else {
+            throw new Error("No copywriting text returned from Gemini 3.5 Flash.");
+          }
+          break;
+        } catch (err: any) {
+          const isTransient = err.status === 503 || err.status === 429 || (err.message && err.message.includes("UNAVAILABLE"));
+          console.error(`Copywriting attempt ${attempt}/${MAX_RETRIES} failed:`, err.message || err);
+
+          if (isTransient && attempt < MAX_RETRIES) {
+            const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1);
+            console.log(`Retrying in ${delay}ms due to transient error...`);
+            await new Promise((r) => setTimeout(r, delay));
+            continue;
+          }
+
+          copyErrorStr = err.message || "Failed to generate social media texts with Gemini 3.5 Flash.";
+          break;
         }
-      } catch (err: any) {
-        console.error("Copywriting generation error:", err);
-        copyErrorStr = err.message || "Failed to generate social media texts with Gemini 3.5 Flash.";
       }
     })();
 

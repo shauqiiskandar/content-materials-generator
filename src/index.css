@@ -1,3 +1,46 @@
+/* --- Theme variables (switched by .dark on <html>) --- */
+
+/* Dark mode (default, .dark class on html) */
+html {
+  --bg-page: #0b0f1a;
+  --bg-surface: rgba(255, 255, 255, 0.05);
+  --bg-surface-2: rgba(0, 0, 0, 0.2);
+  --bg-surface-3: rgba(0, 0, 0, 0.4);
+  --bg-inner: #090d16;
+  --bg-input: rgba(0, 0, 0, 0.4);
+
+  --border-main: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-hover: rgba(255, 255, 255, 0.2);
+
+  --text-body: #f1f5f9;
+  --text-secondary: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-label: #64748b;
+  --text-faint: #475569;
+}
+
+/* Light mode: html without .dark class */
+html:not(.dark) {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f1f5f9;
+  --bg-surface-3: #f1f5f9;
+  --bg-inner: #e2e8f0;
+  --bg-input: #f1f5f9;
+
+  --border-main: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-hover: #cbd5e1;
+
+  --text-body: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-label: #94a3b8;
+  --text-faint: #94a3b8;
+}
+
+/* Fonts & Tailwind theme token overrides */
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
@@ -9,33 +52,22 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: #0b0f1a;
-  color: #f1f5f9;
+  background-color: var(--bg-page);
+  color: var(--text-body);
 }
 
-/* Custom scrollbar to keep layout premium */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(148, 163, 184, 0.1);
 }
-
 ::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.2);
   border-radius: 99px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.4);
-}
-
-/* Cyber grid background decoration */
-.cyber-grid {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
 }

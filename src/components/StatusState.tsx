@@ -26,7 +26,7 @@ export const StatusState: React.FC<StatusStateProps> = ({
   const t = title ?? defaults[variant].title;
   const m = message ?? defaults[variant].message;
 
-  const iconClass = variant === 'generating' ? 'animate-spin text-cyan-400' : variant === 'error' ? 'text-red-400' : 'text-slate-500';
+  const iconClass = variant === 'generating' ? 'animate-spin text-cyan-400' : variant === 'error' ? 'text-red-400' : 'text-[var(--text-label)]';
 
   return (
     <div className={`flex flex-col items-center justify-center text-center gap-3 p-8 ${className}`}>
@@ -37,8 +37,8 @@ export const StatusState: React.FC<StatusStateProps> = ({
       ) : (
         <Inbox size={32} className={iconClass} />
       )}
-      <h4 className="font-bold text-sm text-slate-200">{t}</h4>
-      <p className="text-xs text-slate-400 max-w-sm">{m}</p>
+      <h4 className="font-bold text-sm text-[var(--text-secondary)]">{t}</h4>
+      <p className="text-xs text-[var(--text-muted)] max-w-sm">{m}</p>
     </div>
   );
 };

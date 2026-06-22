@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles, Sun, Moon } from 'lucide-react';
 import { ContentCardState, GenerationResult, CardTab } from './types';
 import { MaterialCard, PRESETS } from './components/MaterialCard';
+import { useTheme } from './context/ThemeContext';
 
 const DEFAULT_PROMPT = "A sleek wooden workstation with a coffee mug, minimal glass keyboard, glowing teal desk mat, large screen showing code, warm night lighting, soft lofi desktop vibe, highly aesthetic";
 
@@ -19,6 +20,7 @@ const makeCard = (opts?: Partial<ContentCardState>): ContentCardState => ({
 export default function App() {
   const [cards, setCards] = useState<ContentCardState[]>([makeCard()]);
   const [globalStatus, setGlobalStatus] = useState<'idle' | 'orchestrating'>('idle');
+  const { isDark, toggle } = useTheme();
 
   useEffect(() => {
     fetch('/api/health').catch(() => {});
@@ -116,10 +118,10 @@ export default function App() {
   const isWorking = globalStatus === 'orchestrating';
 
   return (
-    <div className="min-h-screen bg-[#0b0f1a] text-slate-100 font-sans">
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] font-sans">
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Header */}
-        <header className="flex items-center justify-between gap-4 border-b border-white/10 pb-6">
+        <header className="flex items-center justify-between gap-4 border-b border-[var(--border-main)] pb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-white">
@@ -127,15 +129,25 @@ export default function App() {
               </svg>
             </div>
             <div>
-              <h1 className="text-xl font-black tracking-tight text-slate-100">Content Materials AI</h1>
-              <p className="text-[10px] text-slate-500 font-bold tracking-widest uppercase">
+              <h1 className="text-xl font-black tracking-tight text-[var(--text-body)]">Content Materials AI</h1>
+              <p className="text-[10px] text-[var(--text-label)] font-bold tracking-widest uppercase">
                 Multi-Platform Generator
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-full flex items-center gap-2 text-[10px] font-semibold text-slate-400">
+            {/* Theme toggle */}
+            <button
+              onClick={toggle}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-main)] text-[var(--text-muted)] hover:text-[var(--text-body)] hover:border-[var(--border-hover)] transition-all cursor-pointer"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-main)] px-3 py-1.5 rounded-full flex items-center gap-2 text-[10px] font-semibold text-[var(--text-muted)]">
               <span className={`w-1.5 h-1.5 rounded-full ${isWorking ? 'bg-cyan-400 animate-pulse' : 'bg-green-400'}`} />
               {isWorking ? 'Processing…' : `${completedCount}/${cards.length} done`}
             </div>
@@ -143,7 +155,7 @@ export default function App() {
             <button
               onClick={addCard}
               disabled={isWorking}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-surface)] border border-[var(--border-main)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-body)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={14} /> Add Card
             </button>
@@ -177,8 +189,8 @@ export default function App() {
           ))}
 
           {cards.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-4 p-16 border border-dashed border-white/10 rounded-2xl text-center">
-              <p className="text-sm text-slate-400">No cards. Click "Add Card" to start.</p>
+            <div className="flex flex-col items-center justify-center gap-4 p-16 border border-dashed border-[var(--border-main)] rounded-2xl text-center">
+              <p className="text-sm text-[var(--text-muted)]">No cards. Click &quot;Add Card&quot; to start.</p>
               <button
                 onClick={addCard}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg cursor-pointer"

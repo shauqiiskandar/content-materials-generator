@@ -36,11 +36,11 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
 
   const handlePlatformToggle = (id: string) => {
     if (locked) return;
-    const next = platformsSelected.includes(id)
-      ? platformsSelected.filter((p) => p !== id)
-      : [...platformsSelected, id];
-    onUpdate({ ...card, platformsSelected: next });
-  };
+      const next = platformsSelected.includes(id)
+        ? platformsSelected.filter((p) => p !== id)
+        : [...platformsSelected, id];
+      onUpdate({ ...card, platformsSelected: next });
+    };
 
   const selectPreset = (preset: typeof PRESETS[0]) => {
     if (locked) return;
@@ -66,9 +66,9 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
   const computedActivePlatform = platformsSelected.includes(activePlatform) ? activePlatform : platformsSelected[0] || '';
 
   return (
-    <div className="relative bg-white/5 border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden flex">
+    <div className="relative bg-[var(--bg-surface)] border border-[var(--border-main)] rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden flex">
       {/* Left vertical tab rail */}
-      <div className="flex flex-col items-center gap-1 p-3 bg-black/20 border-r border-white/5 w-[56px] shrink-0">
+      <div className="flex flex-col items-center gap-1 p-3 bg-[var(--bg-surface-2)] border-r border-[var(--border-subtle)] w-[56px] shrink-0">
         {TABS.map((tab) => {
           const isActive = card.activeTab === tab.id;
           const disabled =
@@ -85,8 +85,8 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                 isActive
                   ? 'bg-cyan-500/10 text-cyan-400'
                   : disabled
-                  ? 'text-slate-600 cursor-not-allowed'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                  ? 'text-[var(--text-faint)] cursor-not-allowed'
+                  : 'text-[var(--text-label)] hover:text-[var(--text-body)] hover:bg-[var(--bg-surface)]'
               }`}
             >
               <tab.icon size={16} />
@@ -99,7 +99,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
 
         <button
           onClick={onRemove}
-          className="p-2 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
+          className="p-2 rounded-lg text-[var(--text-faint)] hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
           title="Remove card"
         >
           <Trash2 size={14} />
@@ -114,7 +114,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
           <div className="flex flex-col gap-5 max-w-lg">
             {/* Template select */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-label)] block">
                 Template
               </label>
               <div className="relative">
@@ -125,26 +125,26 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                     if (p) selectPreset(p);
                   }}
                   value={PRESETS.find((p) => p.prompt === prompt)?.title || ''}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-main)] rounded-xl p-3 text-xs font-semibold text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-cyan-500/50 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <option value="" className="bg-[#0b0f1a] text-slate-100">Custom prompt</option>
+                  <option value="" className="bg-[var(--bg-page)] text-[var(--text-body)]">Custom prompt</option>
                   {PRESETS.map((preset) => (
-                    <option key={preset.title} value={preset.title} className="bg-[#0b0f1a] text-slate-100">
+                    <option key={preset.title} value={preset.title} className="bg-[var(--bg-page)] text-[var(--text-body)]">
                       {preset.title}
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-label)] pointer-events-none" />
               </div>
             </div>
 
             {/* Prompt textarea */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-label)] block">
                   The Core Vision
                 </label>
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[10px] text-[var(--text-label)] font-mono">
                   {prompt.length} / 1000
                 </span>
               </div>
@@ -157,13 +157,13 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                 }}
                 placeholder="Describe your vision…"
                 maxLength={1000}
-                className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 resize-none h-32 leading-relaxed disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-main)] rounded-xl p-4 text-sm text-[var(--text-body)] placeholder-[var(--text-label)] focus:outline-none focus:ring-1 focus:ring-cyan-500/50 resize-none h-32 leading-relaxed disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
 
             {/* Aspect ratio select with swatch icons */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-label)] block">
                 Aspect Ratio
               </label>
               <div className="relative">
@@ -171,22 +171,22 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                   value={aspectRatio}
                   disabled={locked}
                   onChange={(e) => onUpdate({ ...card, aspectRatio: e.target.value })}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-main)] rounded-xl p-3 text-xs font-semibold text-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-cyan-500/50 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {ASPECT_RATIOS.map((ar) => (
-                    <option key={ar.value} value={ar.value} className="bg-[#0b0f1a] text-slate-100">
+                    <option key={ar.value} value={ar.value} className="bg-[var(--bg-page)] text-[var(--text-body)]">
                       {ar.icon} {ar.label}
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-label)] pointer-events-none" />
               </div>
             </div>
 
             {/* Platform multi-select grouped */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-label)] block">
                   Channels
                 </label>
                 {platformsSelected.length > 0 && (
@@ -195,14 +195,14 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                   </span>
                 )}
               </div>
-              <div className="flex flex-col gap-3 p-3 bg-black/30 rounded-xl border border-white/5">
+              <div className="flex flex-col gap-3 p-3 bg-[var(--bg-surface-3)] rounded-xl border border-[var(--border-subtle)]">
                 {PLATFORM_GROUPS.map((group) => {
                   const groupPlatforms = Object.values(PLATFORMS).filter((p) => p.group === group.id);
                   const GroupIcon = groupPlatforms[0]?.icon;
                   return (
                     <div key={group.id} className="space-y-1.5">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1">
-                        <GroupIcon size={10} className={ACCENT_CLASSES[Object.values(PLATFORMS).find(p => p.group === group.id)?.accent || 'red'].text} />
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-label)] flex items-center gap-1">
+                        <GroupIcon size={10} className={ACCENT_CLASSES[groupPlatforms[0]?.accent || 'red'].text} />
                         {group.label}
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -218,7 +218,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                               className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-all border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                 sel
                                   ? `${accents.text} ${accents.bg} ${accents.border}`
-                                  : 'text-slate-400 bg-black/30 border-white/10 hover:text-slate-200'
+                                  : 'text-[var(--text-label)] bg-[var(--bg-surface)] border-[var(--border-main)] hover:text-[var(--text-body)]'
                               }`}
                             >
                               {p.label}
@@ -248,7 +248,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                   ? 'bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 cursor-wait'
                   : canGenerate
                   ? 'bg-cyan-400 text-black hover:bg-cyan-300 shadow-lg active:scale-[0.98]'
-                  : 'bg-white/5 border border-white/10 text-slate-600 cursor-not-allowed'
+                  : 'bg-[var(--bg-surface)] border border-[var(--border-main)] text-[var(--text-faint)] cursor-not-allowed'
               }`}
             >
               <Sparkles size={14} className={status === 'generating' ? 'animate-spin' : ''} />
@@ -256,7 +256,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
             </button>
 
             {!canGenerate && status !== 'generating' && (
-              <p className="text-[10px] text-slate-500 text-center">
+              <p className="text-[10px] text-[var(--text-label)] text-center">
                 {!prompt.trim() && 'Enter a prompt'}
                 {!prompt.trim() && platformsSelected.length === 0 && ' & '}
                 {platformsSelected.length === 0 && 'select at least one channel'}
@@ -268,14 +268,14 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
         {/* === GENERATED TAB === */}
         {activeTab === 'generated' && (
           <>
-            {status === 'generating' && (
+            {status === 'generating' &&
               <StatusState variant="generating" />
-            )}
+            }
             {status === 'error' && (
               <StatusState variant="error" message={errorMessage} />
             )}
             {status === 'success' && result && (
-              <div className="flex gap-6">
+                <div className="flex gap-6">
                 {/* Left: platform list */}
                 {result.socialCopy && (
                   <ChannelSidebar
@@ -289,10 +289,10 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                 <div className="flex-1 min-w-0 space-y-6">
                   {/* Image preview */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-label)]">
                       Image Output
                     </span>
-                    <div className="relative bg-black/40 rounded-2xl border border-white/5 overflow-hidden">
+                    <div className="relative bg-[var(--bg-inner)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden">
                       {result.imageUrl ? (
                         <img
                           src={result.imageUrl}
@@ -317,20 +317,20 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                   )}
 
                   {/* Sticky action bar */}
-                  <div className="flex items-center gap-3 pt-4 border-t border-white/5">
+                  <div className="flex items-center gap-3 pt-4 border-t border-[var(--border-subtle)]">
                     <button
                       onClick={() => {
                         const a = document.createElement('a');
                         if (result.imageUrl) {
-                          a.href = result.imageUrl;
-                          a.download = `content-${aspectRatio.replace(':', 'x')}-${Date.now()}.jpg`;
-                          document.body.appendChild(a);
-                          a.click();
-                          document.body.removeChild(a);
-                        }
+                        a.href = result.imageUrl;
+                        a.download = `content-${aspectRatio.replace(':', 'x')}-${Date.now()}.jpg`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                      }
                       }}
                       disabled={!result.imageUrl}
-                      className="px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-main)] text-[var(--text-secondary)] hover:text-[var(--text-body)] hover:bg-[var(--bg-surface-2)] transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       Save JPG
                     </button>
@@ -343,7 +343,7 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                     {onReset && (
                       <button
                         onClick={onReset}
-                        className="px-3 py-2 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10 transition-all cursor-pointer"
+                        className="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-main)] text-[var(--text-muted)] hover:text-[var(--text-body)] hover:bg-[var(--bg-surface-2)] transition-all cursor-pointer"
                       >
                         Re-configure
                       </button>
@@ -351,8 +351,8 @@ export const MaterialCard: React.FC<MaterialCardProps> = ({
                   </div>
 
                   {/* Prompt echo */}
-                  <div className="bg-black/30 rounded-xl p-3 border border-white/5 text-xs italic text-slate-400">
-                    "{result.prompt}"
+                  <div className="bg-[var(--bg-inner)] rounded-xl p-3 border border-[var(--border-subtle)] text-xs italic text-[var(--text-muted)]">
+                    &quot;{result.prompt}&quot;
                   </div>
                 </div>
               </div>

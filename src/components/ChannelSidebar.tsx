@@ -26,7 +26,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
     <div className="flex flex-col gap-4 min-w-[140px]">
       {Object.entries(grouped).map(([group, ids]) => (
         <div key={group}>
-          <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1.5 block">
+          <span className="text-[9px] font-bold text-[var(--text-label)] uppercase tracking-widest mb-1.5 block">
             {groupLabels[group]}
           </span>
           <div className="flex flex-col gap-1">
@@ -41,7 +41,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer border-l-2 ${
                     isActive
                       ? `${accents.text} ${accents.bg} ${accents.border}`
-                      : 'text-slate-400 bg-transparent border-transparent hover:text-slate-200 hover:bg-white/5'
+                      : 'text-[var(--text-muted)] bg-transparent border-transparent hover:text-[var(--text-body)] hover:bg-[var(--bg-surface)]'
                   }`}
                 >
                   <def.icon size={14} />

@@ -1,0 +1,12 @@
+[
+  {
+    "source": "sessions/2026-06-22.md",
+    "target": "_context.md",
+    "type": "references"
+  },
+  {
+    "source": "sessions/2026-06-22.md",
+    "target": "_progress.md",
+    "type": "references"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "name": "Content Materials App",
+  "description": "An AI-powered orchestrator that lets users input creative concepts and simultaneously generate tailored visual materials and optimized social copy across platforms (YouTube, Facebook, Instagram) using the Gemini API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

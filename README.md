@@ -16,6 +16,21 @@ Built with React 19 + Express + Vite. Uses Pollinations.ai (Flux) for free image
 
 Open http://localhost:3000.
 
+## Deploy to Vercel
+
+1. Install Vercel CLI:
+   `npm i -g vercel`
+2. Authenticate:
+   `vercel login`
+3. Deploy:
+   `vercel deploy` (preview) or `vercel deploy --prod` (production)
+
+The Vercel deployment uses:
+- **Static frontend** — Vite build output served from `dist/`
+- **Serverless API** — `api/generate.ts` and `api/health.ts` run as Vercel functions
+
+Set `GEMINI_API_KEY` as an environment variable in the Vercel dashboard (Settings → Environment Variables).
+
 ## Commands
 
 | Command | Description |
@@ -29,11 +44,20 @@ Open http://localhost:3000.
 ## Architecture
 
 - **Frontend:** `src/` — React 19, Vite, Tailwind CSS 4, `lucide-react` icons
-- **Backend:** `server.ts` — Express, payload limit 10MB
+- **Backend (local):** `server.ts` — Express, helmet, rate limiting, payload limit 1MB
+- **Backend (Vercel):** `api/generate.ts` — Serverless function with same validation logic
 - **Entry:** `src/main.tsx` -> `App.tsx` -> card-based layout with per-card vertical tabs (Compose / Generated / History)
 - **Platform schemas:** `src/platformSchemas.ts` — data-driven field definitions for all 8 platform types
 - **Theme:** `src/context/ThemeContext.tsx` — dark/light mode toggle via CSS custom properties
 - **View on AI Studio:** https://ai.studio/apps/d395cde2-bf31-4984-a160-5a749d292b4a
+
+## Security
+
+- **Helmet** — CSP, HSTS, X-Frame-Options, X-Content-Type-Options, referrer-policy
+- **Rate limiting** — 10 req/min on generate, 200 req/15min general API
+- **Input validation** — Prompt max 5000 chars, platform ID whitelist, aspect ratio whitelist
+- **Error sanitization** — Internal error messages not exposed to client
+- **Payload limit** — 1MB max request body
 
 ## Features
 
